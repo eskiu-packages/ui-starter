@@ -1,5 +1,5 @@
 // Packages: the Eskiu project's repositories from GitHub's API, pulled again on refresh;
-// a row opens the package's screen.
+// a row opens the package's screen. Offline, a banner says so above the list.
 import <string>;
 import <ui>;
 import <ui/kit>;
@@ -8,6 +8,7 @@ import "../theme.esk";
 import "../model/model.esk";
 import "../services/github.esk";
 import "../components/page.esk";
+import "../components/offline_banner.esk";
 
 // A package as a card: its initial on its color, its name, what it is and its stars.
 void PackageCard(*Router router, int i) {
@@ -50,11 +51,12 @@ string load_error_text() {
 }
 
 // Packages: the repositories as cards, two a row (three in a wide window), pulled again on
-// refresh, with the loading and error states; the list loads the
+// refresh, with the offline banner and the loading and error states; the list loads the
 // first time the screen shows.
 void PackagesScreen(*Router router) {
     Column(Style{grow: 1, background: kit.page, gap: 0}) {
         int load = model.load.get();
+        bool online = model.online.get();
         model.repos_version.get();
         // The first time the screen shows, the list loads.
         use_mount(void() { if (model.load.value == LoadIdle) { github_load_repos(); } }, void() {});
@@ -63,6 +65,9 @@ void PackagesScreen(*Router router) {
             Row(Style{height: ui_insets().top}) {}
             PageBody(12) {
                 ScreenTitle(words.packages_eyebrow, words.tab_packages);
+                // Offline: what is shown stays, and a failed load tries again when the
+                // connection is back (services/connectivity.esk).
+                if (!online) { OfflineBanner(words.offline, model.repos.size > 0 ? words.offline_kept : words.offline_waiting); }
                 if (load == LoadFailed) {
                     Card() {
                         TextWith(Style{font_size: kit.heading_size - 1, font_weight: 700, color: kit.ink}, words.packages_failed);

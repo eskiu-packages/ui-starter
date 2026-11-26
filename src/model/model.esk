@@ -1,5 +1,5 @@
-// The app's state that outlives its screens: the router, the theme the user chose (saved) and
-// the packages loaded from the network. Screens read it through
+// The app's state that outlives its screens: the router, the theme the user chose (saved), the
+// packages loaded from the network and whether the device is online. Screens read it through
 // its signals and change it through its operations; services hand it what they get. It
 // imports <ui> for signals and storage only, never a view, so tests/model.esk runs it with no
 // screen.
@@ -11,7 +11,8 @@ import "settings.esk";
 
 // The app's state: the router, the theme, the load state of the package list, a counter
 // bumped each time the list is replaced, the list itself, why the last load failed (the HTTP
-// status, 0 when there was no answer, and the platform's error text).
+// status, 0 when there was no answer, and the platform's error text) and whether the device
+// is online.
 struct Model {
     *Router router;
     *Signal<int> theme;
@@ -20,16 +21,19 @@ struct Model {
     List<Repo> repos;
     int error_status;
     String error;
+    *Signal<bool> online;
 }
 
 Model model;
 
-// Creates the router at "/", the theme signal (from the saved choice) and the load signals.
+// Creates the router at "/", the theme signal (from the saved choice), the load signals and
+// the connectivity, online until the platform says otherwise.
 void model_start() {
     model.router = router_new("/");
     model.theme = signal_new<int>(settings_load_theme());
     model.load = signal_new<int>(LoadIdle);
     model.repos_version = signal_new<int>(0);
+    model.online = signal_new<bool>(true);
 }
 
 // Frees everything model_start and the loads made.
@@ -40,6 +44,7 @@ void model_stop() {
     model.theme.free();
     model.load.free();
     model.repos_version.free();
+    model.online.free();
 }
 
 // Switches the theme to `mode` (a ThemeMode) and saves it on the device.
@@ -73,6 +78,14 @@ void model_load_failed(int status, string error) {
     String_clear(&model.error);
     if (error != null) { String_append(&model.error, error); }
     model.load.set(LoadFailed);
+}
+
+// The platform says the device is `online` or not. True when the connection just came back
+// after a failed load, so the caller loads the list again.
+bool model_set_online(bool online) {
+    bool was = model.online.value;
+    model.online.set(online);
+    return online && !was && model.load.value == LoadFailed;
 }
 
 // The repository named `name`, or null.

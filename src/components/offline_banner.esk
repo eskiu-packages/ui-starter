@@ -1,0 +1,19 @@
+// A notice that the device is offline, in the kit's warning colors, with what it means for the
+// screen in words (never the color alone).
+import <ui>;
+import <ui/kit>;
+
+// The banner: `title` says the device is offline, `detail` what happens now. Screen readers
+// read both, as they read the screen's text.
+void OfflineBanner(string title, string detail) {
+    int64 ink = kit_tone_text(ToneWarning);
+    Row(Style{padding: 12, gap: 10, radius: kit.radius, align: AlignCenter, background: kit_tone_background(ToneWarning),
+              test_id: "offline_banner"}) {
+        // Decorative: the words say it.
+        TextWith(Style{font_size: kit.body_size + 2, color: ink}, "⚠︎");
+        Column(Style{grow: 1, gap: 2}) {
+            TextWith(Style{font_size: kit.secondary_size, font_weight: 700, color: ink}, title);
+            TextWith(Style{font_size: kit.caption_size, color: ink}, detail);
+        }
+    }
+}

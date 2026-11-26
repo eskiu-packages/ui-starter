@@ -1,0 +1,40 @@
+// Connectivity: whether the device is online, from the platform's own monitor (native/web,
+// native/ios, native/android), and the list loaded again when the connection comes back after
+// a failed load. The native side posts "online" or "offline" on the "connectivity" channel
+// when it starts and each time that changes. This is the pattern to copy for a native module
+// of your own.
+import <string>;
+import <ui>;
+import "../model/model.esk";
+import "github.esk";
+
+// The platform's side: start watching the connection (posting its state at once) and stop.
+// Only the web, iOS and Android define them; elsewhere (the desktop hosts, the tests) the app
+// stays online unless an event says otherwise.
+#if defined(__wasm__) || defined(TARGET_OS_IOS) || defined(__ANDROID__)
+extern void connectivity_start();
+extern void connectivity_stop();
+#endif
+
+// A message on the "connectivity" channel into the model; when it brings the connection back
+// after a failed load, the list loads again.
+void connectivity_read(string payload) {
+    bool online = payload == null || strcmp(payload, "offline") != 0;
+    if (model_set_online(online)) { github_load_repos(); }
+}
+
+// Watches the connection while the calling scope is mounted (the app's root does it, so the
+// whole app knows): the platform's monitor runs from mount to unmount and its events reach
+// the model.
+void use_connectivity() {
+    use_native_event("connectivity", void(string payload) { connectivity_read(payload); });
+    use_mount(void() {
+#if defined(__wasm__) || defined(TARGET_OS_IOS) || defined(__ANDROID__)
+        connectivity_start();
+#endif
+    }, void() {
+#if defined(__wasm__) || defined(TARGET_OS_IOS) || defined(__ANDROID__)
+        connectivity_stop();
+#endif
+    });
+}

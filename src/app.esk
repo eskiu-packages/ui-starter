@@ -1,4 +1,4 @@
-// The root: the theme, the screens of the current route, and the tabs
+// The root: the theme, the connectivity watch, the screens of the current route, and the tabs
 // under them (a sidebar beside them in a wide window). Routes:
 // "/" (Home), "/packages", "/packages/:name" and "/settings"; on the web they are the URL.
 import <string>;
@@ -8,8 +8,10 @@ import "theme.esk";
 import "words.esk";
 import "model/model.esk";
 import "services/github.esk";
+import "services/connectivity.esk";
 import "components/page.esk";
 import "components/tabs.esk";
+import "components/offline_banner.esk";
 import "screens/home.esk";
 import "screens/packages.esk";
 import "screens/detail.esk";
@@ -34,10 +36,11 @@ void Screen(*Router router, string route) {
 }
 
 // The root: the theme, the status bar, the router's screens, the bottom tabs (or the
-// sidebar in a wide window) and the toast host.
+// sidebar in a wide window) and the toast host. It watches the connection for every screen.
 void App() {
     apply_theme();
     Column(Style{grow: 1, background: kit.page, gap: 0}) {
+        use_connectivity();
         StatusBar(kit.dark ? BarLight : BarDark, false);
         string route = model.router.path();
         if (ui_wide()) {

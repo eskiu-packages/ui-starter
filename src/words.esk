@@ -27,6 +27,9 @@ struct Words {
     string no_connection = "No connection";
     string github_answered = "GitHub answered %d";
     string card_no_description = "No description";
+    string offline = "You are offline";
+    string offline_waiting = "The packages load when the connection is back.";
+    string offline_kept = "Showing the packages loaded before.";
     string back = "Back";
     string not_in_list = "This package is not in the list.";
     string no_description = "No description.";
@@ -60,7 +63,9 @@ Words words_spanish() {
                  home_step_screens: "Cambia las pantallas de src/screens/",
                  packages_eyebrow: "eskiu-lang en GitHub", packages_failed: "No se pudieron cargar los paquetes",
                  packages_retry: "Reintentar", no_connection: "Sin conexión", github_answered: "GitHub respondió %d",
-                 card_no_description: "Sin descripción",
+                 card_no_description: "Sin descripción", offline: "Sin conexión a internet",
+                 offline_waiting: "Los paquetes se cargan cuando vuelva la conexión.",
+                 offline_kept: "Se muestran los paquetes cargados antes.",
                  back: "Atrás", not_in_list: "Este paquete no está en la lista.", no_description: "Sin descripción.",
                  open_on_github: "Abrir en GitHub", share: "Compartir", share_title: "Un paquete de Eskiu",
                  appearance: "Apariencia", theme_options: "Sistema\nClaro\nOscuro",

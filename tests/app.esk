@@ -1,5 +1,5 @@
 // The app with no device: the screens render into a recording host, routes change them, and
-// the network's answer is sent as the platform would (the
+// the network's answer and the connectivity events are sent as the platform would (the
 // model's logic alone is in tests/model.esk). `eskiuc test` runs it; a failed check exits
 // with 1.
 import <io>;
@@ -78,6 +78,34 @@ int main() {
     ui_event_fetch(ui.next_request, 403, "{}", "");
     ui_frame();
     check(model.load.value == LoadFailed && shows("Could not load the packages") && shows("GitHub answered 403"), "a failed load");
+
+    // Offline (the native module's event): a banner, the list kept; a load fails with the
+    // platform's reason, and the list loads again when the connection is back.
+    ui_event_native("connectivity", "offline");
+    ui_frame();
+    check(!model.online.value && shows("You are offline") && shows("Showing the packages loaded before."), "the offline banner");
+    github_load_repos();
+    ui_frame();
+    ui_event_fetch(ui.next_request, 0, "The Internet connection appears to be offline.", "");
+    ui_frame();
+    check(model.load.value == LoadFailed && shows("The Internet connection appears to be offline."), "a load offline");
+    ui_event_native("connectivity", "online");
+    ui_frame();
+    check(model.online.value && model.load.value == LoadBusy && !shows("You are offline"), "back online, the list loads again");
+    ui_event_fetch(ui.next_request, 200, kAnswer, "");
+    ui_frame();
+    check(model.load.value == LoadDone && shows("gpu"), "and fills in");
+
+    // Offline before the first load: the banner says the list loads when the connection is
+    // back.
+    ui_event_native("connectivity", "offline");
+    repos_clear(&model.repos);
+    model.repos_version.set(model.repos_version.value + 1);
+    ui_frame();
+    check(shows("The packages load when the connection is back."), "offline with no list");
+    ui_event_native("connectivity", "online");
+    ui_frame();
+    check(model.load.value == LoadDone && !shows("You are offline"), "online again, nothing failed: no load");
 
     model.router.reset("/settings");
     ui_frame();
