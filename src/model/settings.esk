@@ -1,0 +1,23 @@
+// The settings: the theme the user chose, saved on the device as its number under the storage
+// key "theme". Part of the model (model.esk imports it).
+import <string>;
+import <ui>;
+
+// The theme the user chose: follow the system, always light, or always dark.
+enum ThemeMode { ThemeSystem, ThemeLight, ThemeDark }
+
+// The theme saved on the device, or ThemeSystem when none is saved or the value is not one.
+int settings_load_theme() {
+    string saved = ui_storage_get("theme");
+    if (saved == null) { return ThemeSystem; }
+    int mode = atoi(saved);
+    return mode == ThemeLight || mode == ThemeDark ? mode : ThemeSystem;
+}
+
+// Saves `mode` (a ThemeMode) on the device.
+void settings_save_theme(int mode) {
+    String text;
+    defer String_free(&text);
+    String_format(&text, "%d", mode);
+    ui_storage_set("theme", text.data);
+}

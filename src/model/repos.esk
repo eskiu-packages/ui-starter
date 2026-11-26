@@ -1,0 +1,75 @@
+// The packages: a repository of the Eskiu project as the app keeps it, GitHub's answer parsed
+// into a list of them (the most starred first), and the list's operations. Part of the model
+// (model.esk imports it); it knows nothing of the network or the screen.
+import <string>;
+import <list>;
+import <json>;
+
+// A package of the Eskiu project on GitHub.
+struct Repo { String name; String description; String url; int stars; }
+
+// Loading the list: not started, in flight, loaded, or failed (the reason in the model).
+enum LoadState { LoadIdle, LoadBusy, LoadDone, LoadFailed }
+
+// The string member `key` of the JSON object `item`, or `otherwise` when it is missing, null
+// or not a string.
+string repos_text(*JsonValue item, string key, string otherwise) {
+    *JsonValue value = JsonValue_get(item, key);
+    if (value == null || JsonValue_kind(value) != JString) { return otherwise; }
+    return (string)JsonValue_as_cstr(value);
+}
+
+// Puts `repo` into `list` after every repository with as many stars or more, so the list
+// stays most starred first and ties keep their order.
+void repos_insert(List<Repo>* list, Repo repo) {
+    int at = list.size;
+    while (at > 0 && list.data[at - 1].stars < repo.stars) { at--; }
+    list.insert(at, repo);
+}
+
+// GitHub's answer for the organization's repositories (a JSON array) into `out`, the most
+// starred first; false when it is not one. An item without a name is skipped; a missing
+// description or link is empty and missing stars are 0.
+bool repos_parse(string body, List<Repo>* out) {
+    *JsonValue root = json_parse(body);
+    if (root == null) { return false; }
+    defer JsonValue_free(root);
+    if (JsonValue_kind(root) != JArray) { return false; }
+    for (i in 0..JsonValue_len(root)) {
+        *JsonValue item = JsonValue_at(root, i);
+        if (JsonValue_kind(item) != JObject) { continue; }
+        string name = repos_text(item, "name", null);
+        if (name == null) { continue; }
+        Repo repo;
+        String_from(&repo.name, name);
+        String_from(&repo.description, repos_text(item, "description", ""));
+        String_from(&repo.url, repos_text(item, "html_url", ""));
+        *JsonValue stars = JsonValue_get(item, "stargazers_count");
+        repo.stars = stars != null && JsonValue_kind(stars) == JNumber ? (int)JsonValue_as_int(stars) : 0;
+        repos_insert(out, repo);
+    }
+    return true;
+}
+
+// Frees each repository's strings and empties the list (its storage is kept).
+void repos_clear(List<Repo>* repos) {
+    for (i in 0..repos.size) {
+        String_free(&repos.data[i].name); String_free(&repos.data[i].description); String_free(&repos.data[i].url);
+    }
+    repos.clear();
+}
+
+// Frees the repositories and the list's storage.
+void repos_free(List<Repo>* repos) {
+    repos_clear(repos);
+    repos.free();
+}
+
+// The repository named `name` in `repos`, or null. It points into the list: valid until the
+// list changes.
+*Repo repos_find(List<Repo>* repos, string name) {
+    for (i in 0..repos.size) {
+        if (String_eq_cstr(&repos.data[i].name, name) == 1) { return &repos.data[i]; }
+    }
+    return null;
+}

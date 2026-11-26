@@ -2,12 +2,14 @@
 import <string>;
 import <ui>;
 import <ui/kit>;
+import "../words.esk";
+import "../components/page.esk";
 
 // A card that opens the section `route` (resetting the stack to it), with an icon, a title
-// and a line under it.
-void Shortcut(*Router router, string icon, string title, string detail, string route) {
+// and a line under it; `test_id` names it for tests.
+void Shortcut(*Router router, string test_id, string icon, string title, string detail, string route) {
     Pressable(Style{width: 1, grow: 1, padding: 16, gap: 6, radius: kit.radius + 6, background: kit.surface,
-                    border_width: 1, border_color: kit.line, label: title}, void() { router.reset(route); }) {
+                    border_width: 1, border_color: kit.line, label: title, test_id: test_id}, void() { router.reset(route); }) {
         TextWith(Style{font_size: 26, color: kit.primary}, icon);
         TextWith(Style{font_size: kit.body_size + 1, font_weight: 700, color: kit.ink}, title);
         TextWith(Style{font_size: kit.secondary_size - 1, color: kit.muted}, detail);
@@ -31,22 +33,21 @@ void Step(int number, string text) {
 // in the template.
 void HomeScreen(*Router router) {
     Page() {
-        ScreenTitle("Welcome to", "Starter");
+        ScreenTitle(words.home_eyebrow, words.app);
         Column(Style{padding: 22, gap: 8, radius: 24, background: kit.primary, shadow: 10}) {
-            TextWith(Style{font_size: kit.caption_size, font_weight: 700, color: rgba(255, 255, 255, 190)}, "ONE CODEBASE");
-            TextWith(Style{font_size: kit.heading_size + 8, font_weight: 800, color: kit.on_primary}, "iOS, Android and the web");
-            TextWith(Style{font_size: kit.secondary_size, color: rgba(255, 255, 255, 215)},
-                "Native views on the phone, the DOM in the browser, all from the Eskiu in src/.");
+            TextWith(Style{font_size: kit.caption_size, font_weight: 700, color: rgba(255, 255, 255, 190)}, words.home_kicker);
+            TextWith(Style{font_size: kit.heading_size + 8, font_weight: 800, color: kit.on_primary}, words.home_headline);
+            TextWith(Style{font_size: kit.secondary_size, color: rgba(255, 255, 255, 215)}, words.home_lead);
         }
         Row(Style{gap: 12}) {
-            Shortcut(router, "▦︎", "Packages", "From GitHub, with pull to refresh", "/packages");
-            Shortcut(router, "⚙︎", "Settings", "A theme that is saved", "/settings");
+            Shortcut(router, "open_packages", "▦︎", words.tab_packages, words.home_packages, "/packages");
+            Shortcut(router, "open_settings", "⚙︎", words.tab_settings, words.home_settings, "/settings");
         }
         Card() {
-            Heading("Make it yours");
-            Step(1, "Name the app and its id in ui.toml");
-            Step(2, "Run ui serve: each save shows in a moment");
-            Step(3, "Replace the screens in src/screens/");
+            Heading(words.home_steps);
+            Step(1, words.home_step_name);
+            Step(2, words.home_step_serve);
+            Step(3, words.home_step_screens);
         }
     }
 }

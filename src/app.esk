@@ -1,10 +1,14 @@
-// The root: the theme, the screens of the current route, and the tabs under them (a sidebar
-// beside them in a wide window). Routes:
+// The root: the theme, the screens of the current route, and the tabs
+// under them (a sidebar beside them in a wide window). Routes:
 // "/" (Home), "/packages", "/packages/:name" and "/settings"; on the web they are the URL.
 import <string>;
 import <ui>;
 import <ui/kit>;
-import "model.esk";
+import "theme.esk";
+import "words.esk";
+import "model/model.esk";
+import "services/github.esk";
+import "components/page.esk";
 import "components/tabs.esk";
 import "screens/home.esk";
 import "screens/packages.esk";
@@ -14,9 +18,7 @@ import "screens/settings.esk";
 // The theme the user chose, or the system's appearance.
 void apply_theme() {
     int mode = model.theme.get();
-    if (mode == ThemeLight) { kit = kit_light(); kit_follow_window(); }
-    else if (mode == ThemeDark) { kit = kit_dark(); kit_follow_window(); }
-    else { kit_follow_system(); }
+    theme_apply(mode == ThemeSystem, mode == ThemeDark);
 }
 
 // The screen for `route`: a package's screen for /packages/:name, Packages, Settings, else
@@ -37,21 +39,23 @@ void App() {
     apply_theme();
     Column(Style{grow: 1, background: kit.page, gap: 0}) {
         StatusBar(kit.dark ? BarLight : BarDark, false);
+        string route = model.router.path();
         if (ui_wide()) {
             // A tablet or a computer: the sections in a sidebar beside the screens.
             Row(Style{grow: 1, gap: 0}) {
-                Sidebar(model.router);
+                Sidebar(route, void(string to) { model.router.reset(to); });
                 VSeparator();
                 Column(Style{grow: 1, gap: 0}) {
-                    Navigator(model.router, void(string route) { Screen(model.router, route); });
+                    Navigator(model.router, void(string at) { Screen(model.router, at); });
                 }
             }
         } else {
             Column(Style{grow: 1, gap: 0}) {
-                Navigator(model.router, void(string route) { Screen(model.router, route); });
+                Navigator(model.router, void(string at) { Screen(model.router, at); });
             }
             Separator();
-            BottomTabs(model.router);
+            // A tab resets the stack to its route; again on the current tab, back to its top.
+            BottomTabs(route, void(string to) { model.router.reset(to); });
         }
         ToastHost();
     }

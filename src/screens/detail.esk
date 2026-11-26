@@ -2,6 +2,10 @@
 import <string>;
 import <ui>;
 import <ui/kit>;
+import "../words.esk";
+import "../model/model.esk";
+import "../services/github.esk";
+import "../components/page.esk";
 
 // The screen of the package `name`: a navigation bar with Back (to the list when the
 // screen was opened by a link), then its name, stars and description with buttons to open
@@ -10,9 +14,12 @@ void DetailScreen(*Router router, string name) {
     Column(Style{grow: 1, background: kit.page, gap: 0}) {
         Row(Style{height: ui_insets().top, background: kit.surface}) {}
         // Opened by a link, the screen is the stack's root: back goes to the list.
-        NavBar(name) { KitButton("Back", VariantGhost, void() { if (!router.back()) { router.reset("/packages"); } }); }
+        NavBar(name) {
+            ui_style_next(Style{test_id: "back"});
+            KitButton(words.back, VariantGhost, void() { if (!router.back()) { router.reset("/packages"); } });
+        }
         // Opened by a link, before the list: load it, and this screen fills in with it.
-        use_mount(void() { if (model.load.value == LoadIdle) { model_load_repos(); } }, void() {});
+        use_mount(void() { if (model.load.value == LoadIdle) { github_load_repos(); } }, void() {});
         model.repos_version.get();
         int load = model.load.get();
         *Repo repo = model_repo(name);
@@ -20,7 +27,7 @@ void DetailScreen(*Router router, string name) {
             PageBody(16) {
                 if (repo == null) {
                     if (load == LoadBusy) { Row(Style{padding: 40, justify: JustifyCenter}, void() { ActivityIndicator(Style{}, true); }); }
-                    else { TextWith(Style{font_size: kit.body_size, color: kit.muted}, "This package is not in the list."); }
+                    else { TextWith(Style{font_size: kit.body_size, color: kit.muted}, words.not_in_list); }
                     return;
                 }
                 string url = repo.url.data;
@@ -36,10 +43,12 @@ void DetailScreen(*Router router, string name) {
                         String_format(&stars, "★ %d", repo.stars);
                         Badge(stars.data, TonePrimary);
                     }
-                    Body(repo.description.len > 0 ? repo.description.data : "No description.");
+                    Body(repo.description.len > 0 ? repo.description.data : words.no_description);
                 }
-                KitButton("Open on GitHub", VariantPrimary) { ui_open_url(url); }
-                KitButton("Share", VariantSecondary) { ui_share("An Eskiu package", url); }
+                ui_style_next(Style{test_id: "open_on_github"});
+                KitButton(words.open_on_github, VariantPrimary) { ui_open_url(url); }
+                ui_style_next(Style{test_id: "share"});
+                KitButton(words.share, VariantSecondary) { ui_share(words.share_title, url); }
             }
         }
     }

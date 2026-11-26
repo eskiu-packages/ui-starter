@@ -1,19 +1,25 @@
-// The tab bar along the bottom: a tab per section, the current one in the theme's color. Each
-// tab is a route at the root of the stack; a tab's screens push on top of it.
+// The app's sections: the tab bar along the bottom and, in a wide window, the sidebar in its
+// place, the current section in the theme's color. Each section is a route at the root of the
+// stack; these components take the current route and report the chosen one through a
+// callback, so they never touch the router.
+import <string>;
 import <ui>;
 import <ui/kit>;
+import "../words.esk";
 
-// A section of the app: its route at the root of the stack, its icon and its title.
-struct AppTab { string route; string icon; string title; }
+// A section of the app: its route at the root of the stack, its icon, its title and the
+// test id of its tab.
+struct AppTab { string route; string icon; string title; string test_id; }
 
 // The number of sections (tabs).
 const int kTabs = 3;
 
-// Each icon ends in U+FE0E, so the platforms draw it as text, in the tab's color, not as an emoji.
+// Section `i`. Each icon ends in U+FE0E, so the platforms draw it as text, in the tab's
+// color, not as an emoji.
 AppTab tab(int i) {
-    if (i == 0) { return AppTab{"/", "⌂︎", "Home"}; }
-    if (i == 1) { return AppTab{"/packages", "▦︎", "Packages"}; }
-    return AppTab{"/settings", "⚙︎", "Settings"};
+    if (i == 0) { return AppTab{"/", "⌂︎", words.tab_home, "tab_home"}; }
+    if (i == 1) { return AppTab{"/packages", "▦︎", words.tab_packages, "tab_packages"}; }
+    return AppTab{"/settings", "⚙︎", words.tab_settings, "tab_settings"};
 }
 
 // The tab a route belongs to: the one whose route starts it.
@@ -25,19 +31,18 @@ int tab_of(string route) {
     return 0;
 }
 
-// The tab bar: a tab per section, the current one in the theme's color; a tab resets the
-// stack to its route. Under it, room for the home indicator.
-void BottomTabs(*Router router) {
-    int current = tab_of(router.path());
+// The tab bar for the current `route`: a tab per section, the current one in the theme's
+// color; a tab calls `on_open` with its route (again on the current tab, too). Under it, room
+// for the home indicator.
+void BottomTabs(string route, escaping fn(string)->void on_open) {
+    ui_own_fn(on_open);
+    int current = tab_of(route);
     Row(Style{background: kit.surface, border_width: 0, gap: 0, padding: 6}) {
         for (i in 0..kTabs) {
             AppTab t = tab(i);
             bool on = i == current;
             Pressable(Style{key: key(i), width: 1, grow: 1, padding: 8, gap: 2, align: AlignCenter, radius: 14,
-                            label: t.title}, void() {
-                // The tab's own screen; again on the current tab, back to its top.
-                router.reset(t.route);
-            }) {
+                            label: t.title, test_id: t.test_id}, void() { on_open(t.route); }) {
                 TextWith(Style{font_size: 22, color: on ? kit.primary : kit.muted}, t.icon);
                 TextWith(Style{font_size: 12, font_weight: on ? 700 : 500, color: on ? kit.primary : kit.muted}, t.title);
             }
@@ -48,14 +53,14 @@ void BottomTabs(*Router router) {
 }
 
 // A section in the sidebar: its icon and name, the current one in the theme's color, and a
-// shade under the pointer.
-void SidebarItem(*Router router, int i, bool on) {
+// shade under the pointer. `on_open` belongs to the Sidebar that passes it.
+void SidebarItem(int i, bool on, escaping fn(string)->void on_open) {
     AppTab t = tab(i);
     Scope("SidebarItem", key(i)) {
         *Signal<bool> over = use_signal<bool>(false);
         ui_on_hover(void(bool inside) { over.set(inside); });
-        Pressable(Style{padding: 10, radius: kit.radius - 2, label: t.title,
-                        background: on ? kit.primary_soft : over.get() ? kit.track : -1}, void() { router.reset(t.route); }) {
+        Pressable(Style{padding: 10, radius: kit.radius - 2, label: t.title, test_id: t.test_id,
+                        background: on ? kit.primary_soft : over.get() ? kit.track : -1}, void() { on_open(t.route); }) {
             Row(Style{gap: 10, align: AlignCenter}) {
                 TextWith(Style{font_size: kit.body_size + 2, color: on ? kit.primary : kit.muted}, t.icon);
                 TextWith(Style{font_size: kit.body_size, font_weight: on ? 700 : 500, color: on ? kit.primary : kit.ink}, t.title);
@@ -64,40 +69,14 @@ void SidebarItem(*Router router, int i, bool on) {
     }
 }
 
-// The sections down the side of a wide window, in place of the tab bar.
-void Sidebar(*Router router) {
-    int current = tab_of(router.path());
+// The sections down the side of a wide window, in place of the tab bar, for the current
+// `route`; a section calls `on_open` with its route.
+void Sidebar(string route, escaping fn(string)->void on_open) {
+    ui_own_fn(on_open);
+    int current = tab_of(route);
     Column(Style{width: 232, background: kit.surface, padding: 12, gap: 2}) {
         Row(Style{height: ui_insets().top}) {}
-        Row(Style{padding: 12}) { Heading("Starter"); }
-        for (i in 0..kTabs) { SidebarItem(router, i, i == current); }
-    }
-}
-
-// A screen's content, padded; in a wide window, centered at a width that reads well.
-void PageBody(int gap, escaping fn()->void content) {
-    if (ui_wide()) {
-        Row(Style{padding: 32, gap: 0, justify: JustifyCenter}) {
-            Column(Style{grow: 1, max_width: 880, gap: gap}, content);
-        }
-    } else {
-        Column(Style{padding: 20, gap: gap}, content);
-    }
-}
-
-// A tab's screen: it scrolls, starts under the status bar (the app draws edge to edge) and
-// pads its content.
-void Page(escaping fn()->void content) {
-    Scroll(Style{grow: 1, gap: 0, background: kit.page}) {
-        Row(Style{height: ui_insets().top}) {}
-        PageBody(18, content);
-    }
-}
-
-// A screen's title, large, with an optional line above it.
-void ScreenTitle(string eyebrow, string title) {
-    Column(Style{gap: 2}) {
-        if (eyebrow != null) { Secondary(eyebrow); }
-        Title(title);
+        Row(Style{padding: 12}) { Heading(words.app); }
+        for (i in 0..kTabs) { SidebarItem(i, i == current, on_open); }
     }
 }

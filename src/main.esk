@@ -1,13 +1,15 @@
-// The app's start: the model and the root. `ui serve` runs it in the browser and rebuilds on
-// each change; `ui serve ios` and `ui serve android` do the same on a simulator or device.
+// The app's start: the words, the model and the root. `ui serve` runs it in the browser and
+// rebuilds on each change; `ui serve ios` and `ui serve android` do the same on a simulator or
+// device.
 import "app.esk";
 
-// The hosts call it once at launch: the app draws edge to edge, the model starts and the
-// root is mounted.
+// The hosts call it once at launch: the app draws edge to edge, the words follow the device's
+// language, the model starts and the root is mounted.
 void ui_app_start(int which) {
     // Screens draw under the status bar and pad themselves from ui_insets(); the hosts read
     // this before the first frame.
     ui_edge_policy = 1;
+    words_use(ui_locale());
     model_start();
     ui_mount() { App(); }
 }

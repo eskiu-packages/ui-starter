@@ -2,25 +2,26 @@
 import <string>;
 import <ui>;
 import <ui/kit>;
+import "../words.esk";
+import "../model/model.esk";
+import "../components/page.esk";
 
 // Settings: the theme as a segmented control (saved on the device), and about the app (the
 // platform it runs on, a link to eskiu-packages/ui).
 void SettingsScreen(*Router router) {
     Page() {
-        ScreenTitle(null, "Settings");
+        ScreenTitle(null, words.tab_settings);
         Card() {
-            TextWith(Style{font_size: 15, font_weight: 600, color: kit.muted}, "Appearance");
-            SegmentedControl("System\nLight\nDark", model.theme.get(), void(int i) { model_set_theme(i); });
-            TextWith(Style{font_size: 14, color: kit.muted},
-                model.theme.get() == ThemeSystem ? "Follows the system's light or dark appearance." : "Saved on this device.");
+            TextWith(Style{font_size: 15, font_weight: 600, color: kit.muted}, words.appearance);
+            ui_style_next(Style{test_id: "theme"});
+            SegmentedControl(words.theme_options, model.theme.get(), void(int i) { model_set_theme(i); });
+            TextWith(Style{font_size: 14, color: kit.muted, test_id: "theme_note"},
+                model.theme.get() == ThemeSystem ? words.theme_follows : words.theme_saved);
         }
         Card() {
-            TextWith(Style{font_size: 15, font_weight: 600, color: kit.muted}, "About");
-            String platform;
-            defer String_free(&platform);
-            String_format(&platform, "Running on %s", ui_platform_name());
-            ListItem("Starter 0.1.0", platform.data) {}
-            ListItem("Built with eskiu-packages/ui", "github.com/eskiu-packages/ui") { ui_open_url("https://github.com/eskiu-packages/ui"); }
+            TextWith(Style{font_size: 15, font_weight: 600, color: kit.muted}, words.about);
+            ListItem(words.version, textf(words.running_on, ui_platform_name())) {}
+            ListItem(words.built_with, "github.com/eskiu-packages/ui") { ui_open_url("https://github.com/eskiu-packages/ui"); }
         }
     }
 }

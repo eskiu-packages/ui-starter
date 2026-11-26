@@ -3,14 +3,11 @@
 import <string>;
 import <ui>;
 import <ui/kit>;
-
-// A tile's color from the package's name, so each keeps its own.
-int64 package_color(string name) {
-    int64[6] colors = {rgb(79, 70, 229), rgb(13, 148, 136), rgb(225, 29, 72), rgb(217, 119, 6), rgb(2, 132, 199), rgb(124, 58, 237)};
-    int sum = 0;
-    for (int i = 0; name[i] != 0; i++) { sum += name[i]; }
-    return colors[sum % 6];
-}
+import "../words.esk";
+import "../theme.esk";
+import "../model/model.esk";
+import "../services/github.esk";
+import "../components/page.esk";
 
 // A package as a card: its initial on its color, its name, what it is and its stars.
 void PackageCard(*Router router, int i) {
@@ -24,7 +21,7 @@ void PackageCard(*Router router, int i) {
         router.push(route.data);
     }) {
         Row(Style{align: AlignCenter}) {
-            Row(Style{width: 40, height: 40, radius: 12, background: package_color(name), align: AlignCenter,
+            Row(Style{width: 40, height: 40, radius: 12, background: theme_tile_color(name), align: AlignCenter,
                       justify: JustifyCenter}) {
                 char[2] first;
                 first[0] = name[0] == '.' ? name[1] : name[0]; first[1] = 0;
@@ -41,29 +38,37 @@ void PackageCard(*Router router, int i) {
             TextWith(Style{font_size: kit.caption_size, font_weight: 600, color: kit.muted}, stars.data);
         }
         TextWith(Style{font_size: kit.body_size, font_weight: 700, color: kit.ink}, name);
-        Caption(repo.description.len > 0 ? repo.description.data : "No description");
+        Caption(repo.description.len > 0 ? repo.description.data : words.card_no_description);
     }
 }
 
+// Why the last load failed, in the user's words: the platform's reason (or "No connection")
+// when nothing answered, else GitHub's status.
+string load_error_text() {
+    if (model.error_status != 0) { return textf(words.github_answered, model.error_status); }
+    return model.error.len > 0 ? model.error.data : words.no_connection;
+}
+
 // Packages: the repositories as cards, two a row (three in a wide window), pulled again on
-// refresh, with the loading and error states; the list loads the first time the screen
-// shows.
+// refresh, with the loading and error states; the list loads the
+// first time the screen shows.
 void PackagesScreen(*Router router) {
     Column(Style{grow: 1, background: kit.page, gap: 0}) {
         int load = model.load.get();
         model.repos_version.get();
         // The first time the screen shows, the list loads.
-        use_mount(void() { if (model.load.value == LoadIdle) { model_load_repos(); } }, void() {});
-        RefreshControl(load == LoadBusy && model.repos.size > 0) { model_load_repos(); }
+        use_mount(void() { if (model.load.value == LoadIdle) { github_load_repos(); } }, void() {});
+        RefreshControl(load == LoadBusy && model.repos.size > 0) { github_load_repos(); }
         Scroll(Style{grow: 1, gap: 0}) {
             Row(Style{height: ui_insets().top}) {}
             PageBody(12) {
-                ScreenTitle("eskiu-lang on GitHub", "Packages");
+                ScreenTitle(words.packages_eyebrow, words.tab_packages);
                 if (load == LoadFailed) {
                     Card() {
-                        TextWith(Style{font_size: kit.heading_size - 1, font_weight: 700, color: kit.ink}, "Could not load the packages");
-                        Secondary(model.error.data == null ? "" : model.error.data);
-                        KitButton("Try again", VariantPrimary) { model_load_repos(); }
+                        TextWith(Style{font_size: kit.heading_size - 1, font_weight: 700, color: kit.ink}, words.packages_failed);
+                        Secondary(load_error_text());
+                        ui_style_next(Style{test_id: "retry"});
+                        KitButton(words.packages_retry, VariantPrimary) { github_load_repos(); }
                     }
                 } else if (model.repos.size == 0) {
                     Row(Style{padding: 40, justify: JustifyCenter}) { ActivityIndicator(Style{}, true); }

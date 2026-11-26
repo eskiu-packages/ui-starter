@@ -1,0 +1,84 @@
+// The app's text, in one place per language: English (the defaults) and Spanish, picked from
+// the device's language in ui_app_start. A pattern with %d or %s is filled with textf, so each
+// language keeps its own word order. Add a language with a constructor like words_spanish and
+// a case in words_for.
+import <ui>;
+import <ui/kit>;
+
+// Every text the app shows, English by default.
+struct Words {
+    string app = "Starter";
+    string tab_home = "Home";
+    string tab_packages = "Packages";
+    string tab_settings = "Settings";
+    string home_eyebrow = "Welcome to";
+    string home_kicker = "ONE CODEBASE";
+    string home_headline = "iOS, Android and the web";
+    string home_lead = "Native views on the phone, the DOM in the browser, all from the Eskiu in src/.";
+    string home_packages = "From GitHub, with pull to refresh";
+    string home_settings = "A theme that is saved";
+    string home_steps = "Make it yours";
+    string home_step_name = "Name the app and its id in ui.toml";
+    string home_step_serve = "Run ui serve: each save shows in a moment";
+    string home_step_screens = "Replace the screens in src/screens/";
+    string packages_eyebrow = "eskiu-lang on GitHub";
+    string packages_failed = "Could not load the packages";
+    string packages_retry = "Try again";
+    string no_connection = "No connection";
+    string github_answered = "GitHub answered %d";
+    string card_no_description = "No description";
+    string back = "Back";
+    string not_in_list = "This package is not in the list.";
+    string no_description = "No description.";
+    string open_on_github = "Open on GitHub";
+    string share = "Share";
+    string share_title = "An Eskiu package";
+    string appearance = "Appearance";
+    string theme_options = "System\nLight\nDark";
+    string theme_follows = "Follows the system's light or dark appearance.";
+    string theme_saved = "Saved on this device.";
+    string about = "About";
+    string version = "Starter 0.1.0";
+    string running_on = "Running on %s";
+    string built_with = "Built with eskiu-packages/ui";
+}
+
+// The words in use. They start in English; ui_app_start sets them with words_use.
+Words words;
+
+// The app's text in English (the defaults).
+Words words_english() { return Words{}; }
+
+// The app's text in Spanish.
+Words words_spanish() {
+    return Words{tab_home: "Inicio", tab_packages: "Paquetes", tab_settings: "Ajustes",
+                 home_eyebrow: "Bienvenido a", home_kicker: "UN SOLO CÓDIGO", home_headline: "iOS, Android y la web",
+                 home_lead: "Vistas nativas en el teléfono, el DOM en el navegador, todo desde el Eskiu de src/.",
+                 home_packages: "De GitHub, desliza para actualizar", home_settings: "Un tema que se guarda",
+                 home_steps: "Hazla tuya", home_step_name: "Pon el nombre de la app y su id en ui.toml",
+                 home_step_serve: "Ejecuta ui serve: cada cambio se ve al momento",
+                 home_step_screens: "Cambia las pantallas de src/screens/",
+                 packages_eyebrow: "eskiu-lang en GitHub", packages_failed: "No se pudieron cargar los paquetes",
+                 packages_retry: "Reintentar", no_connection: "Sin conexión", github_answered: "GitHub respondió %d",
+                 card_no_description: "Sin descripción",
+                 back: "Atrás", not_in_list: "Este paquete no está en la lista.", no_description: "Sin descripción.",
+                 open_on_github: "Abrir en GitHub", share: "Compartir", share_title: "Un paquete de Eskiu",
+                 appearance: "Apariencia", theme_options: "Sistema\nClaro\nOscuro",
+                 theme_follows: "Sigue la apariencia clara u oscura del sistema.",
+                 theme_saved: "Guardado en este dispositivo.", about: "Acerca de", running_on: "Se ejecuta en %s",
+                 built_with: "Hecho con eskiu-packages/ui"};
+}
+
+// The words for a language tag ("es", "es-MX", "en-US"): Spanish or English.
+Words words_for(string language) {
+    if (language != null && language[0] == 'e' && language[1] == 's' && (language[2] == 0 || language[2] == '-')) {
+        return words_spanish();
+    }
+    return words_english();
+}
+
+// Makes the words of `language` (a tag like "es-MX") the app's, and the kit's too.
+void words_use(string language) {
+    words = words_for(language);
+    kit_use_text(kit_text_for(language));
+}

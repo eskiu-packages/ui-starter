@@ -1,0 +1,79 @@
+// The app's state that outlives its screens: the router, the theme the user chose (saved) and
+// the packages loaded from the network. Screens read it through
+// its signals and change it through its operations; services hand it what they get. It
+// imports <ui> for signals and storage only, never a view, so tests/model.esk runs it with no
+// screen.
+import <string>;
+import <list>;
+import <ui>;
+import "repos.esk";
+import "settings.esk";
+
+// The app's state: the router, the theme, the load state of the package list, a counter
+// bumped each time the list is replaced, the list itself, why the last load failed (the HTTP
+// status, 0 when there was no answer, and the platform's error text).
+struct Model {
+    *Router router;
+    *Signal<int> theme;
+    *Signal<int> load;
+    *Signal<int> repos_version;
+    List<Repo> repos;
+    int error_status;
+    String error;
+}
+
+Model model;
+
+// Creates the router at "/", the theme signal (from the saved choice) and the load signals.
+void model_start() {
+    model.router = router_new("/");
+    model.theme = signal_new<int>(settings_load_theme());
+    model.load = signal_new<int>(LoadIdle);
+    model.repos_version = signal_new<int>(0);
+}
+
+// Frees everything model_start and the loads made.
+void model_stop() {
+    repos_free(&model.repos);
+    String_free(&model.error);
+    model.router.free();
+    model.theme.free();
+    model.load.free();
+    model.repos_version.free();
+}
+
+// Switches the theme to `mode` (a ThemeMode) and saves it on the device.
+void model_set_theme(int mode) {
+    model.theme.set(mode);
+    settings_save_theme(mode);
+}
+
+// Marks a load of the list as started; false when one is already in flight.
+bool model_load_begin() {
+    if (model.load.value == LoadBusy) { return false; }
+    model.load.set(LoadBusy);
+    return true;
+}
+
+// The load finished with `fresh` (most starred first): it replaces the list, which takes it
+// over.
+void model_load_done(List<Repo> fresh) {
+    repos_free(&model.repos);
+    model.repos = fresh;
+    model.error_status = 0;
+    String_clear(&model.error);
+    model.repos_version.set(model.repos_version.value + 1);
+    model.load.set(LoadDone);
+}
+
+// The load failed: `status` is the HTTP status (0 when there was no answer) and `error` the
+// platform's reason (may be null). The list keeps what it had.
+void model_load_failed(int status, string error) {
+    model.error_status = status;
+    String_clear(&model.error);
+    if (error != null) { String_append(&model.error, error); }
+    model.load.set(LoadFailed);
+}
+
+// The repository named `name`, or null.
+*Repo model_repo(string name) { return repos_find(&model.repos, name); }

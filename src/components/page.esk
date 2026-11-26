@@ -1,0 +1,32 @@
+// A screen's frame: the scrolling page of a tab, its padded body (centered in a wide window)
+// and its large title.
+import <ui>;
+import <ui/kit>;
+
+// A screen's content, padded; in a wide window, centered at a width that reads well.
+void PageBody(int gap, escaping fn()->void content) {
+    if (ui_wide()) {
+        Row(Style{padding: 32, gap: 0, justify: JustifyCenter}) {
+            Column(Style{grow: 1, max_width: 880, gap: gap}, content);
+        }
+    } else {
+        Column(Style{padding: 20, gap: gap}, content);
+    }
+}
+
+// A tab's screen: it scrolls, starts under the status bar (the app draws edge to edge) and
+// pads its content.
+void Page(escaping fn()->void content) {
+    Scroll(Style{grow: 1, gap: 0, background: kit.page}) {
+        Row(Style{height: ui_insets().top}) {}
+        PageBody(18, content);
+    }
+}
+
+// A screen's title, large, with an optional line above it.
+void ScreenTitle(string eyebrow, string title) {
+    Column(Style{gap: 2}) {
+        if (eyebrow != null) { Secondary(eyebrow); }
+        Title(title);
+    }
+}

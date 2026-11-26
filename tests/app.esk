@@ -1,6 +1,7 @@
 // The app with no device: the screens render into a recording host, routes change them, and
-// the network's answer is sent as the platform would. `eskiuc test` runs it; a failed check
-// exits with 1.
+// the network's answer is sent as the platform would (the
+// model's logic alone is in tests/model.esk). `eskiuc test` runs it; a failed check exits
+// with 1.
 import <io>;
 import <string>;
 import "../src/app.esk";
@@ -47,25 +48,11 @@ const string kAnswer = "[{\"name\": \"ui\", \"description\": \"Native apps\", \"
     " {\"name\": \"camera\", \"description\": \"Photos\", \"html_url\": \"https://github.com/eskiu-packages/ui-camera\", \"stargazers_count\": 12}]";
 
 int main() {
-    // The JSON from GitHub: most starred first, ties in order, a null description empty.
-    List<Repo> parsed;
-    check(repos_parse(kAnswer, &parsed), "the answer parses");
-    check(parsed.size == 3 && String_eq_cstr(&parsed.data[0].name, "gpu") == 1 && String_eq_cstr(&parsed.data[1].name, "ui") == 1 &&
-          String_eq_cstr(&parsed.data[2].name, "camera") == 1, "most starred first, ties in order");
-    check(parsed.data[0].description.len == 0 && parsed.data[0].stars == 30, "a null description");
-    repos_clear(&parsed);
-    parsed.free();
-    check(!repos_parse("{\"message\": \"rate limited\"}", &parsed), "an object is not a list");
-    check(!repos_parse("not json", &parsed), "nor is text");
-
-    // The model as model_start makes it, without the saved theme.
-    model.router = router_new("/");
-    model.theme = signal_new<int>(ThemeSystem);
-    model.load = signal_new<int>(LoadIdle);
-    model.repos_version = signal_new<int>(0);
-
+    // The app as ui_app_start starts it, in English; nothing is saved (no data directory).
     Ui runtime;
     ui_init(&runtime, record);
+    words_use("en");
+    model_start();
     ui_mount() { App(); }
     ui_frame();
     check(shows("Starter") && shows("Make it yours"), "Home");
@@ -86,7 +73,7 @@ int main() {
     // A failed load says why, and tries again.
     model.router.reset("/packages");
     ui_frame();
-    model_load_repos();
+    github_load_repos();
     ui_frame();
     ui_event_fetch(ui.next_request, 403, "{}", "");
     ui_frame();
@@ -109,11 +96,15 @@ int main() {
     ui_frame();
     check(!kit.dense && kit.body_size == 16, "and a phone's again");
 
+    // In Spanish: the words follow the device's language.
+    words_use("es-MX");
+    model.router.reset("/settings");
+    ui_frame();
+    check(shows("Apariencia") && shows("Ajustes") && shows("Inicio"), "the words in Spanish");
+    words_use("en");
+
     ui_shutdown();
-    repos_clear(&model.repos);
-    model.repos.free();
-    String_free(&model.error);
-    model.router.free(); model.theme.free(); model.load.free(); model.repos_version.free();
+    model_stop();
     for (i in 0..texts.size) { String_free(&texts.data[i]); }
     texts.free(); text_ids.free();
     printf("PASS app\n");

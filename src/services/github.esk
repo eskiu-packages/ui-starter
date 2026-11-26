@@ -1,0 +1,32 @@
+// The network: the Eskiu project's repositories from GitHub's API, parsed into the model's
+// types and handed to it. A failed request becomes the model's LoadFailed state with its
+// reason, never a crash.
+import <string>;
+import <list>;
+import <ui>;
+import "../model/model.esk";
+
+// The organization's repositories, up to 100 (GitHub's largest page).
+const string kGithubRepos = "https://api.github.com/orgs/eskiu-lang/repos?per_page=100";
+
+// GitHub's answer into the model: the parsed list when `status` is 200 and `body` is the
+// expected JSON, else a failure with `status` (0: no answer) and `error` (the platform's
+// reason, or null).
+void github_take(int status, string body, string error) {
+    List<Repo> fresh;
+    if (status == 200 && body != null && repos_parse(body, &fresh)) {
+        model_load_done(fresh);
+        return;
+    }
+    repos_free(&fresh);
+    // An answer that is not the list (a changed API, a proxy's page) fails with its status.
+    model_load_failed(status, error);
+}
+
+// Loads the packages (again), unless a load is in flight: the screens show the state as it
+// goes.
+void github_load_repos() {
+    if (!model_load_begin()) { return; }
+    ui_fetch(FetchRequest{url: kGithubRepos, headers: "Accept: application/vnd.github+json", timeout_ms: 15000},
+        void(FetchResult result) { github_take(result.status, result.body, result.error); });
+}

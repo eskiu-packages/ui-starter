@@ -1,0 +1,22 @@
+// The app's look on top of the kit's theme: which theme applies (the user's choice or the
+// system's appearance) and the app's own tokens. It knows nothing of the model: app.esk passes
+// it the choice.
+import <ui>;
+import <ui/kit>;
+
+// Applies the theme: the system's light or dark appearance when `follow_system`, else the
+// dark theme when `dark` and the light one when not.
+void theme_apply(bool follow_system, bool dark) {
+    if (follow_system) { kit_follow_system(); return; }
+    kit = dark ? kit_dark() : kit_light();
+    kit_follow_window();
+}
+
+// A package tile's color from its name, so each keeps its own: one of six, the same in both
+// themes, behind the package's initial in white.
+int64 theme_tile_color(string name) {
+    int64[6] colors = {rgb(79, 70, 229), rgb(13, 148, 136), rgb(225, 29, 72), rgb(217, 119, 6), rgb(2, 132, 199), rgb(124, 58, 237)};
+    int sum = 0;
+    for (int i = 0; name[i] != 0; i++) { sum += (int)(uint8)name[i]; }
+    return colors[sum % 6];
+}
