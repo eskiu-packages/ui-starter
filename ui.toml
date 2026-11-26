@@ -5,3 +5,11 @@ name = "Starter"
 id = "org.example.starter"
 scheme = "starter"
 icon = "icon.png"
+
+# The connectivity module (native/): Network.framework on iOS, and on Android the permission
+# to read the network's state.
+[ios]
+frameworks = ["Network"]
+
+[android]
+permissions = ["android.permission.ACCESS_NETWORK_STATE"]
