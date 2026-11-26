@@ -1,0 +1,11 @@
+# The sections: Home first, each tab opens its screen, and Home's shortcuts open theirs.
+expect tab_home exists
+expect "Make it yours" exists
+tap tab_packages
+expect "eskiu-lang on GitHub" exists
+expect offline_banner missing
+tap tab_settings
+expect Appearance exists
+tap tab_home
+tap open_settings
+expect theme exists

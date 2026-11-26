@@ -1,0 +1,10 @@
+# The theme: the system's by default, a chosen one saved (and back to the system's after, so
+# the next test starts the same).
+tap tab_settings
+expect theme_note text "Follows the system's light or dark appearance."
+tap Dark
+clock settle
+expect theme_note text "Saved on this device."
+tap System
+clock settle
+expect theme_note text "Follows the system's light or dark appearance."
