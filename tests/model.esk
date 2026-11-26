@@ -1,0 +1,117 @@
+// The model's logic with no screen and no network: GitHub's JSON parsed (good, malformed and
+// with missing fields), the list's order and lookups, freeing, the load states as the GitHub
+// service hands them over, the theme saved and read back, and the connectivity rule that
+// loads the list again. `eskiuc test` runs it; a failed check exits with 1.
+import <io>;
+import <string>;
+import <list>;
+import "../src/model/model.esk";
+import "../src/services/github.esk";
+
+void check(bool ok, string what) {
+    if (!ok) {
+        printf("FAIL %s\n", what);
+        exit(1);
+    }
+}
+
+bool named(List<Repo>* repos, int i, string name) { return String_eq_cstr(&repos.data[i].name, name) == 1; }
+
+const string kAnswer = "[{\"name\": \"ui\", \"description\": \"Native apps\", \"html_url\": \"https://github.com/eskiu-packages/ui\", \"stargazers_count\": 12},"
+    " {\"name\": \"gpu\", \"description\": null, \"html_url\": \"https://github.com/eskiu-packages/gpu\", \"stargazers_count\": 30},"
+    " {\"name\": \"camera\", \"description\": \"Photos\", \"html_url\": \"https://github.com/eskiu-packages/ui-camera\", \"stargazers_count\": 12}]";
+
+// Items GitHub would never send, each kept or skipped on its own: no name, a name that is not
+// text, no stars or description, stars as text, an item that is not an object.
+const string kOdd = "[{\"description\": \"no name\", \"stargazers_count\": 99}, {\"name\": 7}, {\"name\": \"bare\"},"
+    " {\"name\": \"text-stars\", \"stargazers_count\": \"many\", \"html_url\": 5}, \"just text\", null,"
+    " {\"name\": \"top\", \"stargazers_count\": 3}]";
+
+void test_parse() {
+    List<Repo> parsed;
+    check(repos_parse(kAnswer, &parsed), "the answer parses");
+    check(parsed.size == 3 && named(&parsed, 0, "gpu") && named(&parsed, 1, "ui") && named(&parsed, 2, "camera"),
+          "most starred first, ties in GitHub's order");
+    check(parsed.data[0].description.len == 0 && parsed.data[0].stars == 30, "a null description is empty");
+    check(String_eq_cstr(&parsed.data[1].url, "https://github.com/eskiu-packages/ui") == 1, "the link");
+    check(repos_find(&parsed, "camera") == &parsed.data[2] && repos_find(&parsed, "nope") == null, "found by name");
+    repos_free(&parsed);
+    check(parsed.size == 0, "freed");
+
+    check(repos_parse(kOdd, &parsed), "odd items parse");
+    check(parsed.size == 3 && named(&parsed, 0, "top") && named(&parsed, 1, "bare") && named(&parsed, 2, "text-stars"),
+          "items without a name skipped, the rest ordered");
+    check(parsed.data[1].stars == 0 && parsed.data[1].description.len == 0 && parsed.data[1].url.len == 0,
+          "missing fields are empty");
+    check(parsed.data[2].stars == 0 && parsed.data[2].url.len == 0, "fields of the wrong kind are empty");
+    repos_free(&parsed);
+
+    check(repos_parse("[]", &parsed) && parsed.size == 0, "an empty list");
+    check(!repos_parse("{\"message\": \"API rate limit exceeded\"}", &parsed), "an object is not a list");
+    check(!repos_parse("not json", &parsed), "nor is text");
+    check(!repos_parse("[{\"name\": \"cut", &parsed), "nor is a cut answer");
+    check(!repos_parse("", &parsed), "nor is nothing");
+    check(parsed.size == 0, "a failed parse adds nothing");
+    parsed.free();
+}
+
+void test_loads() {
+    check(model.load.value == LoadIdle && model_load_begin() && model.load.value == LoadBusy, "a load starts");
+    check(!model_load_begin(), "not twice");
+    github_take(200, kAnswer, null);
+    check(model.load.value == LoadDone && model.repos.size == 3 && model.repos_version.value == 1, "a load fills the list");
+    check(model_repo("ui") != null && model_repo("ui").stars == 12 && model_repo("missing") == null, "a package by name");
+
+    // A failure keeps the list and says why.
+    model_load_begin();
+    github_take(403, "{\"message\": \"rate limited\"}", null);
+    check(model.load.value == LoadFailed && model.error_status == 403 && model.repos.size == 3, "an HTTP error");
+    model_load_begin();
+    github_take(0, null, "The Internet connection appears to be offline.");
+    check(model.error_status == 0 && String_eq_cstr(&model.error, "The Internet connection appears to be offline.") == 1,
+          "no answer, with the platform's reason");
+    model_load_begin();
+    github_take(200, "<html>a captive portal</html>", null);
+    check(model.load.value == LoadFailed && model.error_status == 200 && model.error.len == 0, "an answer that is not the list");
+
+    // A new list replaces the old one and clears the reason.
+    model_load_begin();
+    github_take(200, "[{\"name\": \"solo\", \"stargazers_count\": 1}]", null);
+    check(model.load.value == LoadDone && model.repos.size == 1 && model.error_status == 0 && model.repos_version.value == 2,
+          "the list replaced");
+}
+
+void test_connectivity() {
+    check(model.online.value, "online until the platform says otherwise");
+    check(!model_set_online(true), "online again is no change");
+    check(!model_set_online(false) && !model.online.value, "offline");
+    check(!model_set_online(true), "back online after a good load: nothing to load");
+    model_set_online(false);
+    model_load_begin();
+    github_take(0, null, null);
+    check(!model_set_online(false), "still offline");
+    check(model_set_online(true) && model.online.value, "back online after a failed load: load again");
+    check(!model_set_online(true), "only once");
+}
+
+void test_theme() {
+    check(settings_load_theme() == ThemeSystem && model.theme.value == ThemeSystem, "the system's theme when none is saved");
+    model_set_theme(ThemeDark);
+    check(model.theme.value == ThemeDark && settings_load_theme() == ThemeDark, "a theme saved and read back");
+    model_set_theme(ThemeLight);
+    check(settings_load_theme() == ThemeLight, "and changed");
+    ui_storage_set("theme", "42");
+    check(settings_load_theme() == ThemeSystem, "a value that is not a theme");
+    ui_storage_remove("theme");
+}
+
+int main() {
+    test_parse();
+    model_start();
+    test_loads();
+    test_connectivity();
+    test_theme();
+    model_stop();
+    printf("PASS model\n");
+    return 0;
+}
