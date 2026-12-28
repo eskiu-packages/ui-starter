@@ -337,7 +337,8 @@ bool repos_parse(string body, List<Repo>* out)
 ```
 
 GitHub's answer for the organization's repositories (a JSON array) into `out`, the most
-starred first; false when it is not one. An item without a name is skipped; a missing
+starred first; false when it is not one. An item without a name, or whose name
+starts with a dot (the organization's own page), is skipped; a missing
 description or link is empty and missing stars are 0.
 
 ### repos_clear
@@ -519,14 +520,14 @@ the model.
 
 ## `<starter/services/github>`
 
-The network: the Eskiu project's repositories from GitHub's API, parsed into the model's
+The network: the Eskiu packages' repositories from GitHub's API, parsed into the model's
 types and handed to it. A failed request becomes the model's LoadFailed state with its
 reason, never a crash.
 
 ### kGithubRepos
 
 ```eskiu
-const string kGithubRepos = "https://api.github.com/orgs/eskiu-lang/repos?per_page=100";
+const string kGithubRepos = "https://api.github.com/orgs/eskiu-packages/repos?per_page=100";
 ```
 
 The organization's repositories, up to 100 (GitHub's largest page).
@@ -601,7 +602,7 @@ struct Words {
     string home_step_name = "Name the app and its id in ui.toml";
     string home_step_serve = "Run ui serve: each save shows in a moment";
     string home_step_screens = "Replace the screens in src/screens/";
-    string packages_eyebrow = "eskiu-lang on GitHub";
+    string packages_eyebrow = "eskiu-packages on GitHub";
     string packages_failed = "Could not load the packages";
     string packages_retry = "Try again";
     string no_connection = "No connection";
