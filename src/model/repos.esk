@@ -28,7 +28,8 @@ void repos_insert(List<Repo>* list, Repo repo) {
 }
 
 // GitHub's answer for the organization's repositories (a JSON array) into `out`, the most
-// starred first; false when it is not one. An item without a name is skipped; a missing
+// starred first; false when it is not one. An item without a name, or whose name
+// starts with a dot (the organization's own page), is skipped; a missing
 // description or link is empty and missing stars are 0.
 bool repos_parse(string body, List<Repo>* out) {
     *JsonValue root = json_parse(body);
@@ -39,7 +40,7 @@ bool repos_parse(string body, List<Repo>* out) {
         *JsonValue item = JsonValue_at(root, i);
         if (JsonValue_kind(item) != JObject) { continue; }
         string name = repos_text(item, "name", null);
-        if (name == null) { continue; }
+        if (name == null || name[0] == '.') { continue; }
         Repo repo;
         String_from(&repo.name, name);
         String_from(&repo.description, repos_text(item, "description", ""));

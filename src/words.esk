@@ -21,7 +21,7 @@ struct Words {
     string home_step_name = "Name the app and its id in ui.toml";
     string home_step_serve = "Run ui serve: each save shows in a moment";
     string home_step_screens = "Replace the screens in src/screens/";
-    string packages_eyebrow = "eskiu-lang on GitHub";
+    string packages_eyebrow = "eskiu-packages on GitHub";
     string packages_failed = "Could not load the packages";
     string packages_retry = "Try again";
     string no_connection = "No connection";
@@ -61,7 +61,7 @@ Words words_spanish() {
                  home_steps: "Hazla tuya", home_step_name: "Pon el nombre de la app y su id en ui.toml",
                  home_step_serve: "Ejecuta ui serve: cada cambio se ve al momento",
                  home_step_screens: "Cambia las pantallas de src/screens/",
-                 packages_eyebrow: "eskiu-lang en GitHub", packages_failed: "No se pudieron cargar los paquetes",
+                 packages_eyebrow: "eskiu-packages en GitHub", packages_failed: "No se pudieron cargar los paquetes",
                  packages_retry: "Reintentar", no_connection: "Sin conexión", github_answered: "GitHub respondió %d",
                  card_no_description: "Sin descripción", offline: "Sin conexión a internet",
                  offline_waiting: "Los paquetes se cargan cuando vuelva la conexión.",

@@ -36,7 +36,7 @@ void DetailScreen(*Router router, string name) {
                         Avatar(name, 48);
                         Column(Style{grow: 1, gap: 2}) {
                             TextWith(Style{font_size: kit.heading_size + 2, font_weight: 800, color: kit.ink}, name);
-                            TextWith(Style{font_size: kit.secondary_size - 1, color: kit.muted}, "eskiu-lang");
+                            TextWith(Style{font_size: kit.secondary_size - 1, color: kit.muted}, "eskiu-packages");
                         }
                         String stars;
                         defer String_free(&stars);
