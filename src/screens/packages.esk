@@ -9,6 +9,7 @@ import "../model/model.esk";
 import "../services/github.esk";
 import "../components/page.esk";
 import "../components/offline_banner.esk";
+import "../components/load_failed.esk";
 
 // A package as a card: its initial on its color, its name, what it is and its stars.
 void PackageCard(*Router router, int i) {
@@ -43,13 +44,6 @@ void PackageCard(*Router router, int i) {
     }
 }
 
-// Why the last load failed, in the user's words: the platform's reason (or "No connection")
-// when nothing answered, else GitHub's status.
-string load_error_text() {
-    if (model.error_status != 0) { return textf(words.github_answered, model.error_status); }
-    return model.error.len > 0 ? model.error.data : words.no_connection;
-}
-
 // Packages: the repositories as cards, two a row (three in a wide window), pulled again on
 // refresh, with the offline banner and the loading and error states; the list loads the
 // first time the screen shows.
@@ -69,12 +63,7 @@ void PackagesScreen(*Router router) {
                 // connection is back (services/connectivity.esk).
                 if (!online) { OfflineBanner(words.offline, model.repos.size > 0 ? words.offline_kept : words.offline_waiting); }
                 if (load == LoadFailed) {
-                    Card() {
-                        TextWith(Style{font_size: kit.heading_size - 1, font_weight: 700, color: kit.ink}, words.packages_failed);
-                        Secondary(load_error_text());
-                        ui_style_next(Style{test_id: "retry"});
-                        KitButton(words.packages_retry, VariantPrimary) { github_load_repos(); }
-                    }
+                    LoadFailedCard();
                 } else if (model.repos.size == 0) {
                     Row(Style{padding: 40, justify: JustifyCenter}) { ActivityIndicator(Style{}, true); }
                 }

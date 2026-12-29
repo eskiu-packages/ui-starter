@@ -1,0 +1,24 @@
+// What a screen that needs the packages shows when they did not load: why, and a retry.
+import <string>;
+import <ui>;
+import <ui/kit>;
+import "../words.esk";
+import "../model/model.esk";
+import "../services/github.esk";
+
+// Why the last load failed, in the user's words: the platform's reason (or "No connection")
+// when nothing answered, else GitHub's status.
+string load_error_text() {
+    if (model.error_status != 0) { return textf(words.github_answered, model.error_status); }
+    return model.error.len > 0 ? model.error.data : words.no_connection;
+}
+
+// The failed load as a card with a button that loads again.
+void LoadFailedCard() {
+    Card() {
+        TextWith(Style{font_size: kit.heading_size - 1, font_weight: 700, color: kit.ink}, words.packages_failed);
+        Secondary(load_error_text());
+        ui_style_next(Style{test_id: "retry"});
+        KitButton(words.packages_retry, VariantPrimary) { github_load_repos(); }
+    }
+}

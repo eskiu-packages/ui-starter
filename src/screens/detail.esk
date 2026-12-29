@@ -6,6 +6,7 @@ import "../words.esk";
 import "../model/model.esk";
 import "../services/github.esk";
 import "../components/page.esk";
+import "../components/load_failed.esk";
 
 // The screen of the package `name`: a navigation bar with Back (to the list when the
 // screen was opened by a link), then its name, stars and description with buttons to open
@@ -26,7 +27,8 @@ void DetailScreen(*Router router, string name) {
         Scroll(Style{grow: 1, gap: 0}) {
             PageBody(16) {
                 if (repo == null) {
-                    if (load == LoadBusy) { Row(Style{padding: 40, justify: JustifyCenter}, void() { ActivityIndicator(Style{}, true); }); }
+                    if (load == LoadFailed) { LoadFailedCard(); }
+                    else if (load == LoadBusy) { Row(Style{padding: 40, justify: JustifyCenter}, void() { ActivityIndicator(Style{}, true); }); }
                     else { TextWith(Style{font_size: kit.body_size, color: kit.muted}, words.not_in_list); }
                     return;
                 }

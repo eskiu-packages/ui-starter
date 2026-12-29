@@ -78,6 +78,11 @@ int main() {
     ui_event_fetch(ui.next_request, 403, "{}", "");
     ui_frame();
     check(model.load.value == LoadFailed && shows("Could not load the packages") && shows("GitHub answered 403"), "a failed load");
+    model.router.reset("/packages/nothing");
+    ui_frame();
+    check(shows("Could not load the packages") && shows("Try again"), "a package's screen after a failed load");
+    model.router.reset("/packages");
+    ui_frame();
 
     // Offline (the native module's event): a banner, the list kept; a load fails with the
     // platform's reason, and the list loads again when the connection is back.

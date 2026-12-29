@@ -19,7 +19,7 @@
 `ui new` makes an app with one screen. This one has what most apps grow into: tabs along the
 bottom, a stack of screens with links into them, a list loaded from the network with pull to
 refresh, a setting saved on the device, light and dark themes, and tests that run without a
-phone. It is one codebase for iOS, Android and the web. In a wide window (a tablet, or a
+phone. It is one codebase for iOS, Android, the web, macOS, Linux and Windows. In a wide window (a tablet, or a
 browser on a computer) the tabs become a sidebar, the content is centered and the kit's text
 and controls are denser, so the web build looks like a web app.
 
@@ -38,6 +38,7 @@ and controls are denser, so the web build looks like a web app.
    ui serve              # the browser; each save shows in a moment
    ui serve ios          # the simulator, restarted in place on each save
    ui serve android      # a device or emulator
+   ui serve macos        # a desktop window (linux and windows too, each on its system)
    ```
 
 The [ui tool](https://github.com/eskiu-packages/ui/blob/main/docs/getting-started.md) needs
@@ -67,6 +68,7 @@ src/
     tabs.esk                the tab bar and the sidebar of a wide window
     page.esk                a screen's scrolling page, padded body and large title
     offline_banner.esk      the offline notice
+    load_failed.esk         why the list did not load, and a retry
   screens/                  Home, Packages, a package (/packages/:name), Settings
 native/                     the connectivity module per platform (web, ios, android)
 tests/
